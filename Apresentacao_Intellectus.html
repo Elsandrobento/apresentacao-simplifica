@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simplifica – Plataforma de Gestão e Tramitação Digital</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    /* ===========================
+       RESET & TOKENS
+    =========================== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0f1e;
+      --bg-card: #0f1729;
+      --bg-card-hover: #14203a;
+      --border: rgba(255,255,255,0.07);
+      --border-accent: rgba(59,130,246,0.4);
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent: #3b82f6;
+      --accent-glow: rgba(59,130,246,0.15);
+      --green: #10b981;
+      --red: #ef4444;
+      --orange: #f59e0b;
+      --purple: #8b5cf6;
+      --cyan: #06b6d4;
+      --gradient: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 50%, #06b6d4 100%);
+    }
+
+    html, body {
+      height: 100%;
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    /* ===========================
+       LAYOUT
+    =========================== */
+    .app { display: flex; flex-direction: column; height: 100vh; }
+
+    /* ===========================
+       TOP NAVBAR
+    =========================== */
+    .navbar {
+      flex-shrink: 0;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2rem;
+      background: rgba(10,15,30,0.9);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      z-index: 100;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.1rem;
+      letter-spacing: -0.5px;
+    }
+    .brand-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.6;transform:scale(1.15)} }
+
+    .navbar-right { display: flex; gap: 0.75rem; align-items: center; }
+    .nav-btn {
+      background: none; border: 1px solid var(--border); color: var(--text-muted);
+      cursor: pointer; padding: 7px 10px; border-radius: 8px;
+      display: flex; align-items: center; gap: 6px;
+      font-size: 0.8rem; font-family: inherit; font-weight: 600;
+      transition: all 0.2s;
+    }
+    .nav-btn:hover { background: var(--accent-glow); border-color: var(--accent); color: var(--accent); }
+    .slide-counter { font-size: 0.8rem; color: var(--text-dim); font-weight: 600; letter-spacing: 1px; }
+
+    /* ===========================
+       SLIDES WRAPPER
+    =========================== */
+    .slides-area { flex: 1; position: relative; overflow: hidden; }
+
+    /* BG Grid */
+    .bg-grid {
+      position: absolute; inset: 0; pointer-events: none; z-index: 0;
+      background-image:
+        linear-gradient(rgba(59,130,246,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(59,130,246,0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+    }
+
+    /* ===========================
+       SLIDE
+    =========================== */
+    .slide {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 1.5rem 3rem 5rem;
+      opacity: 0; pointer-events: none;
+      transform: translateX(60px);
+      transition: all 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow-y: auto;
+      z-index: 1;
+    }
+    .slide.active { opacity: 1; pointer-events: auto; transform: translateX(0); }
+    .slide.exit { opacity: 0; transform: translateX(-60px); }
+    .slide-inner { width: 100%; max-width: 1160px; }
+
+    /* SLIDE HEADER */
+    .slide-header { margin-bottom: 2rem; }
+    .slide-tag {
+      display: inline-block; padding: 4px 14px;
+      font-size: 0.72rem; font-weight: 700; letter-spacing: 2px;
+      text-transform: uppercase; color: var(--accent);
+      background: var(--accent-glow); border: 1px solid var(--border-accent);
+      border-radius: 20px; margin-bottom: 0.75rem;
+    }
+    .slide-title {
+      font-size: 2.4rem; font-weight: 800; line-height: 1.15;
+      letter-spacing: -1px; color: var(--text);
+    }
+    .slide-title span { color: var(--accent); }
+    .accent-line {
+      width: 60px; height: 4px;
+      background: var(--gradient);
+      border-radius: 2px; margin-top: 1rem;
+    }
+    .slide-subtitle {
+      font-size: 1.05rem; color: var(--text-muted);
+      margin-top: 0.75rem; line-height: 1.6;
+      max-width: 700px;
+    }
+
+    /* ===========================
+       COVER SLIDE
+    =========================== */
+    .cover-slide {
+      background:
+        radial-gradient(ellipse at 20% 50%, rgba(59,130,246,0.12) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 20%, rgba(6,182,212,0.1) 0%, transparent 50%),
+        var(--bg);
+    }
+    .cover-content { text-align: center; max-width: 900px; }
+    .cover-logo-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 90px; height: 90px; border-radius: 28px;
+      background: linear-gradient(135deg, rgba(59,130,246,0.2), rgba(6,182,212,0.1));
+      border: 1px solid rgba(59,130,246,0.3);
+      margin-bottom: 2rem; font-size: 2.5rem;
+    }
+    .cover-eyebrow {
+      font-size: 0.8rem; font-weight: 700; letter-spacing: 3px;
+      text-transform: uppercase; color: var(--accent);
+      margin-bottom: 1.25rem;
+    }
+    .cover-title {
+      font-size: clamp(2.5rem, 5vw, 4.5rem);
+      font-weight: 900; line-height: 1.05;
+      letter-spacing: -2px; margin-bottom: 1.5rem;
+    }
+    .cover-title .gradient-text {
+      background: var(--gradient);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .cover-desc {
+      font-size: 1.15rem; color: var(--text-muted);
+      line-height: 1.7; max-width: 640px; margin: 0 auto 2.5rem;
+    }
+    .cover-meta {
+      display: flex; align-items: center; justify-content: center;
+      gap: 2rem; flex-wrap: wrap;
+    }
+    .meta-pill {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 18px; border-radius: 30px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      font-size: 0.85rem; color: var(--text-muted);
+    }
+    .meta-pill strong { color: var(--text); }
+    .meta-sep { color: var(--text-dim); }
+
+    /* ===========================
+       CARDS
+    =========================== */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px; padding: 1.75rem;
+      transition: all 0.3s;
+      position: relative; overflow: hidden;
+    }
+    .card::before {
+      content: ''; position: absolute;
+      top: 0; left: 0; right: 0; height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(59,130,246,0.3), transparent);
+      opacity: 0; transition: opacity 0.3s;
+    }
+    .card:hover { border-color: var(--border-accent); transform: translateY(-3px); background: var(--bg-card-hover); }
+    .card:hover::before { opacity: 1; }
+
+    .card-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--accent-glow); color: var(--accent);
+      margin-bottom: 1rem; flex-shrink: 0;
+    }
+    .card-icon.red { background: rgba(239,68,68,0.12); color: var(--red); }
+    .card-icon.green { background: rgba(16,185,129,0.12); color: var(--green); }
+    .card-icon.orange { background: rgba(245,158,11,0.12); color: var(--orange); }
+    .card-icon.purple { background: rgba(139,92,246,0.12); color: var(--purple); }
+    .card-icon.cyan { background: rgba(6,182,212,0.12); color: var(--cyan); }
+
+    .card-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.6rem; }
+    .card-body { font-size: 0.88rem; color: var(--text-muted); line-height: 1.65; }
+    .card-body ul { padding-left: 1.2rem; }
+    .card-body li { margin-bottom: 0.4rem; }
+    .card-body strong { color: var(--text); }
+
+    /* Card variants */
+    .card.danger { border-left: 4px solid var(--red); background: rgba(239,68,68,0.04); }
+    .card.success { border-left: 4px solid var(--green); background: rgba(16,185,129,0.04); }
+    .card.warning { border-left: 4px solid var(--orange); background: rgba(245,158,11,0.04); }
+    .card.info { border-left: 4px solid var(--accent); background: rgba(59,130,246,0.04); }
+    .card.purple-card { border-left: 4px solid var(--purple); background: rgba(139,92,246,0.04); }
+
+    /* ===========================
+       GRIDS
+    =========================== */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.25rem; }
+
+    /* ===========================
+       STAT / METRIC BOXES
+    =========================== */
+    .stat-box {
+      text-align: center;
+      padding: 2rem 1.5rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      transition: all 0.3s;
+    }
+    .stat-box:hover { border-color: var(--border-accent); transform: translateY(-4px); }
+    .stat-num {
+      font-size: 2.8rem; font-weight: 900;
+      line-height: 1; letter-spacing: -2px;
+      margin-bottom: 0.4rem;
+    }
+    .stat-label { font-size: 0.82rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+    .stat-desc { font-size: 0.8rem; color: var(--text-dim); margin-top: 0.4rem; }
+    .stat-num.blue { color: var(--accent); }
+    .stat-num.green { color: var(--green); }
+    .stat-num.red { color: var(--red); }
+    .stat-num.orange { color: var(--orange); }
+    .stat-num.purple { color: var(--purple); }
+
+    /* ===========================
+       FLOW / PROCESS
+    =========================== */
+    .flow-row {
+      display: flex; align-items: center; gap: 0; overflow-x: auto;
+      padding: 1.5rem 0;
+    }
+    .flow-step {
+      flex-shrink: 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      text-align: center; min-width: 160px;
+      position: relative; transition: all 0.3s;
+    }
+    .flow-step:hover { border-color: var(--border-accent); }
+    .flow-step.active-step {
+      border-color: var(--accent);
+      background: rgba(59,130,246,0.08);
+      box-shadow: 0 0 20px rgba(59,130,246,0.15);
+    }
+    .flow-step.final-step {
+      border-color: var(--green);
+      background: rgba(16,185,129,0.08);
+      box-shadow: 0 0 20px rgba(16,185,129,0.15);
+    }
+    .flow-step-num {
+      font-size: 0.7rem; font-weight: 700; letter-spacing: 1px;
+      color: var(--text-dim); text-transform: uppercase; margin-bottom: 0.4rem;
+    }
+    .flow-step-name { font-size: 0.9rem; font-weight: 700; }
+    .flow-step-sub { font-size: 0.72rem; color: var(--text-muted); margin-top: 0.3rem; }
+    .flow-arrow {
+      flex-shrink: 0; padding: 0 0.5rem;
+      color: var(--text-dim); font-size: 1.2rem;
+    }
+
+    /* ===========================
+       COMPARISON
+    =========================== */
+    .compare-header {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 1.5rem; margin-bottom: 1rem;
+    }
+    .compare-label {
+      text-align: center; font-size: 0.82rem; font-weight: 700;
+      letter-spacing: 1px; text-transform: uppercase; padding: 8px;
+      border-radius: 8px;
+    }
+    .compare-label.old { color: var(--red); background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.2); }
+    .compare-label.new { color: var(--green); background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.2); }
+
+    /* ===========================
+       FEATURE ROW
+    =========================== */
+    .feature-row {
+      display: flex; gap: 1.5rem; align-items: flex-start;
+      padding: 1.25rem; border-radius: 12px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      transition: all 0.3s; margin-bottom: 1rem;
+    }
+    .feature-row:hover { border-color: var(--border-accent); background: var(--bg-card-hover); }
+    .feature-row:last-child { margin-bottom: 0; }
+    .feature-icon {
+      width: 48px; height: 48px; border-radius: 12px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .feature-body h4 { font-size: 1rem; font-weight: 700; margin-bottom: 0.4rem; }
+    .feature-body p { font-size: 0.85rem; color: var(--text-muted); line-height: 1.6; }
+
+    /* ===========================
+       QUOTE / HIGHLIGHT
+    =========================== */
+    .quote-box {
+      padding: 1.25rem 1.5rem;
+      border-left: 4px solid var(--accent);
+      background: var(--accent-glow);
+      border-radius: 0 12px 12px 0;
+      font-style: italic; font-size: 1rem;
+      color: var(--text-muted); margin: 1rem 0;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700;
+    }
+    .badge-green { background: rgba(16,185,129,0.12); color: var(--green); border: 1px solid rgba(16,185,129,0.25); }
+    .badge-red { background: rgba(239,68,68,0.12); color: var(--red); border: 1px solid rgba(239,68,68,0.25); }
+    .badge-blue { background: rgba(59,130,246,0.12); color: var(--accent); border: 1px solid rgba(59,130,246,0.25); }
+    .badge-orange { background: rgba(245,158,11,0.12); color: var(--orange); border: 1px solid rgba(245,158,11,0.25); }
+
+    /* ===========================
+       TABLE
+    =========================== */
+    .data-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    .data-table th {
+      text-align: left; padding: 10px 14px;
+      color: var(--text-dim); font-weight: 700; letter-spacing: 0.5px;
+      border-bottom: 1px solid var(--border); text-transform: uppercase; font-size: 0.75rem;
+    }
+    .data-table td { padding: 10px 14px; border-bottom: 1px solid rgba(255,255,255,0.04); color: var(--text-muted); }
+    .data-table td:first-child { color: var(--text); font-weight: 600; }
+    .data-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+    /* ===========================
+       CTA SLIDE
+    =========================== */
+    .cta-slide {
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(59,130,246,0.15) 0%, transparent 60%),
+        var(--bg);
+    }
+    .cta-buttons { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-top: 2.5rem; }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 14px 28px; background: var(--accent);
+      color: white; font-weight: 700; font-size: 0.95rem;
+      border-radius: 12px; border: none; cursor: pointer;
+      transition: all 0.25s; font-family: inherit;
+      box-shadow: 0 8px 20px rgba(59,130,246,0.3);
+    }
+    .btn-primary:hover { background: #2563eb; transform: translateY(-2px); box-shadow: 0 12px 28px rgba(59,130,246,0.4); }
+    .btn-secondary {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 14px 28px; background: transparent;
+      color: var(--text-muted); font-weight: 700; font-size: 0.95rem;
+      border-radius: 12px; border: 1px solid var(--border); cursor: pointer;
+      transition: all 0.25s; font-family: inherit;
+    }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-glow); }
+
+    /* ===========================
+       TIMELINE
+    =========================== */
+    .timeline { position: relative; padding-left: 2rem; }
+    .timeline::before {
+      content: ''; position: absolute; left: 8px; top: 0; bottom: 0;
+      width: 2px; background: var(--border);
+    }
+    .timeline-item { position: relative; margin-bottom: 1.5rem; }
+    .timeline-dot {
+      position: absolute; left: -2rem; top: 4px;
+      width: 18px; height: 18px; border-radius: 50%;
+      background: var(--bg-card); border: 2px solid var(--accent);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .timeline-dot.done { background: var(--green); border-color: var(--green); }
+    .timeline-content { padding: 1rem 1.25rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; }
+    .timeline-date { font-size: 0.75rem; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.3rem; }
+    .timeline-title { font-size: 0.95rem; font-weight: 700; margin-bottom: 0.3rem; }
+    .timeline-desc { font-size: 0.82rem; color: var(--text-muted); }
+
+    /* ===========================
+       DRAWER (Slide Index)
+    =========================== */
+    .drawer-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+      z-index: 200; opacity: 0; pointer-events: none; transition: opacity 0.3s;
+    }
+    .drawer-overlay.open { opacity: 1; pointer-events: auto; }
+    .drawer {
+      position: fixed; right: 0; top: 0; bottom: 0;
+      width: 300px; background: #0d1528;
+      border-left: 1px solid var(--border);
+      transform: translateX(100%); transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 201; padding: 1.5rem; display: flex; flex-direction: column;
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+    .drawer-title { font-weight: 700; font-size: 1rem; }
+    .drawer-close { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.4rem; }
+    .drawer-list { flex: 1; overflow-y: auto; }
+    .drawer-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 8px; cursor: pointer;
+      transition: all 0.2s; margin-bottom: 4px;
+      font-size: 0.85rem; color: var(--text-muted); border: 1px solid transparent;
+    }
+    .drawer-item:hover { background: var(--accent-glow); color: var(--text); border-color: var(--border-accent); }
+    .drawer-item.current { background: var(--accent-glow); color: var(--accent); border-color: var(--border-accent); font-weight: 700; }
+    .drawer-num {
+      width: 24px; height: 24px; border-radius: 6px;
+      background: var(--border); display: flex; align-items: center;
+      justify-content: center; font-size: 0.7rem; font-weight: 800; flex-shrink: 0;
+    }
+    .drawer-item.current .drawer-num { background: var(--accent); color: white; }
+
+    /* ===========================
+       BOTTOM NAV
+    =========================== */
+    .bottom-nav {
+      position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 1rem;
+      background: rgba(13,21,40,0.95); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 40px;
+      padding: 8px 16px; z-index: 50;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+    .nav-arrow {
+      width: 36px; height: 36px; border-radius: 50%; border: none;
+      background: transparent; color: var(--text-muted); cursor: pointer;
+      display: flex; align-items: center; justify-content: center; transition: all 0.2s;
+    }
+    .nav-arrow:hover:not(:disabled) { background: var(--accent-glow); color: var(--accent); }
+    .nav-arrow:disabled { opacity: 0.25; cursor: not-allowed; }
+    .nav-dots { display: flex; gap: 6px; align-items: center; }
+    .ndot { width: 7px; height: 7px; border-radius: 50%; background: var(--border); cursor: pointer; transition: all 0.3s; }
+    .ndot.active { width: 22px; border-radius: 4px; background: var(--accent); }
+
+    /* ===========================
+       SCROLL FIX
+    =========================== */
+    .slide { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+    .slide::-webkit-scrollbar { width: 4px; }
+    .slide::-webkit-scrollbar-track { background: transparent; }
+    .slide::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    /* Section separator */
+    .section-sep {
+      width: 100%; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border), transparent);
+      margin: 1.5rem 0;
+    }
+
+    /* Intro list */
+    .check-list { list-style: none; }
+    .check-list li {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+      font-size: 0.9rem; color: var(--text-muted);
+    }
+    .check-list li:last-child { border-bottom: none; }
+    .check-icon { color: var(--green); flex-shrink: 0; margin-top: 1px; }
+    .check-list strong { color: var(--text); }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ======= DRAWER OVERLAY ======= -->
+  <div class="drawer-overlay" id="drawerOverlay"></div>
+  <div class="drawer" id="drawer">
+    <div class="drawer-header">
+      <span class="drawer-title">Índice de Slides</span>
+      <button class="drawer-close" id="drawerClose">&#x2715;</button>
+    </div>
+    <div class="drawer-list" id="drawerList"></div>
+  </div>
+
+  <!-- ======= NAVBAR ======= -->
+  <header class="navbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>Simplifica</span>
+    </div>
+    <div class="navbar-right">
+      <span class="slide-counter" id="slideCounter">1 / 10</span>
+      <button class="nav-btn" id="btnFullscreen">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 8V4m0 0h4M4 4l5 5m11-5h-4m4 0v4m0-4l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+        Ecrã Inteiro
+      </button>
+      <button class="nav-btn" id="btnIndex">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        Índice
+      </button>
+    </div>
+  </header>
+
+  <!-- ======= SLIDES AREA ======= -->
+  <main class="slides-area">
+    <div class="bg-grid"></div>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 1: CAPA                                                -->
+    <!-- ============================================================ -->
+    <section class="slide cover-slide active" data-title="Capa">
+      <div class="slide-inner">
+        <div class="cover-content" style="margin: auto;">
+          <div class="cover-logo-badge">⚡</div>
+          <p class="cover-eyebrow">Apresentação Comercial · Julho 2026</p>
+          <h1 class="cover-title">
+            Processos Inteligentes.<br>
+            <span class="gradient-text">Decisões em Segundos.</span>
+          </h1>
+          <p class="cover-desc">
+            A <strong>Simplifica</strong> é a plataforma de Gestão e Tramitação Digital que elimina o papel, automatiza aprovações e devolve tempo útil à sua organização.
+          </p>
+          <div class="cover-meta">
+            <div class="meta-pill">
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+              <strong>Para:</strong> Direcção Geral
+            </div>
+            <span class="meta-sep">·</span>
+            <div class="meta-pill">
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <strong>Data:</strong> Julho 2026
+            </div>
+            <span class="meta-sep">·</span>
+            <div class="meta-pill">
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              <strong>Versão:</strong> 2.0 Executiva
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 2: O PROBLEMA                                          -->
+    <!-- ============================================================ -->
+    <section class="slide" data-title="O Problema: Custos Ocultos">
+      <div class="slide-inner">
+        <div class="slide-header">
+          <span class="slide-tag">A Realidade Atual</span>
+          <h2 class="slide-title">Os <span>Custos Ocultos</span> da Ineficiência</h2>
+          <div class="accent-line"></div>
+          <p class="slide-subtitle">Antes de apresentar a solução, é fundamental compreender as perdas reais que a burocracia tradicional provoca todos os dias.</p>
+        </div>
+
+        <div class="grid-4" style="margin-bottom:1.5rem;">
+          <div class="stat-box">
+            <div class="stat-num red">3-5</div>
+            <div class="stat-label">Dias perdidos</div>
+            <div class="stat-desc">Tempo médio de tramitação de um processo manual</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num orange">40%</div>
+            <div class="stat-label">Tempo desperdiçado</div>
+            <div class="stat-desc">Das horas de trabalho de gestão gastas em tarefas administrativas manuais</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num red">1 em 4</div>
+            <div class="stat-label">Documentos perdidos</div>
+            <div class="stat-desc">Processos físicos extraviados ou sem rastreio claro</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num orange">€1.200+</div>
+            <div class="stat-label">Por colaborador/ano</div>
+            <div class="stat-desc">Custo estimado em papel, impressão e arquivo físico</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card danger">
+            <div style="display:flex;gap:1rem;align-items:flex-start;">
+              <div class="card-icon red"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
+              <div>
+                <div class="card-title">Decisões Bloqueadas e Atrasadas</div>
+                <div class="card-body">Um processo urgente que precisa de 3 assinaturas pode ficar parado dias à espera que um diretor esteja fisicamente no escritório. Cada atraso numa decisão é uma oportunidade perdida ou um custo extra para a organização.</div>
+              </div>
+            </div>
+          </div>
+          <div class="card danger">
+            <div style="display:flex;gap:1rem;align-items:flex-start;">
+              <div class="card-icon red"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg></div>
+              <div>
+                <div class="card-title">Risco de Compliance e Auditoria</div>
+                <div class="card-body">Documentos em caixas de email pessoais ou em papel não garantem rastreabilidade. Em caso de auditoria, provar que um processo foi corretamente aprovado torna-se um pesadelo operacional e legal.</div>
+              </div>
+            </div>
+          </div>
+          <div class="card warning">
+            <div style="display:flex;gap:1rem;align-items:flex-start;">
+              <div class="card-icon orange"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
+              <div>
+                <div class="card-title">Gastos Excessivos com Papel e Impressão</div>
+                <div class="card-body">Impressoras, tinteiros, papel, arquivadores físicos e a mão-de-obra de archivação representam custos contínuos e crescentes que se acumulam ano após ano sem nenhum valor acrescentado.</div>
+              </div>
+            </div>
+          </div>
+          <div class="card warning">
+            <div style="display:flex;gap:1rem;align-items:flex-start;">
+              <div class="card-icon orange"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg></div>
+              <div>
+                <div class="card-title">Ausência de Dados para Decisões</div>
+                <div class="card-body">Sem sistema, é impossível saber: quantos processos estão pendentes? Qual o tempo médio de aprovação? Quem é o "gargalo" na cadeia? A gestão fica cega e reage em vez de antecipar.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 3: O QUE É A SIMPLIFICA (Explicação)                   -->
+    <!-- ============================================================ -->
+    <section class="slide" data-title="O que é a Simplifica?">
+      <div class="slide-inner">
+        <div class="slide-header">
+          <span class="slide-tag">Em Termos Simples</span>
+          <h2 class="slide-title">O que é, <span>afinal</span>, a Simplifica?</h2>
+          <div class="accent-line"></div>
+          <p class="slide-subtitle">Imagine que cada processo interno da sua organização é um "bilhete de avião": tem um ponto de partida, escalas obrigatórias de aprovação, e um destino final. A Simplifica é o sistema que garante que esse bilhete não se perde e chega ao destino no menor tempo possível.</p>
+        </div>
+
+        <div class="grid-2" style="align-items:start;">
+          <div>
+            <div class="feature-row">
+              <div class="feature-icon" style="background:rgba(59,130,246,0.12);color:var(--accent);">
+                <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+              </div>
+              <div class="feature-body">
+                <h4>1. Um funcionário cria o pedido</h4>
+                <p>Acede à plataforma, preenche o formulário do processo (ex: pedido de compra, ofício, nota interna) e carrega os documentos necessários com Drag & Drop. Em menos de 2 minutos.</p>
+              </div>
+            </div>
+            <div class="feature-row">
+              <div class="feature-icon" style="background:rgba(16,185,129,0.12);color:var(--green);">
+                <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+              </div>
+              <div class="feature-body">
+                <h4>2. O sistema encaminha automaticamente</h4>
+                <p>Sem telefonemas, sem emails de "reencaminhamento". O processo vai automaticamente para a caixa de entrada do Chefe de Secção, depois ao Diretor, e por fim à Presidência — exatamente pela hierarquia definida.</p>
+              </div>
+            </div>
+            <div class="feature-row">
+              <div class="feature-icon" style="background:rgba(245,158,11,0.12);color:var(--orange);">
+                <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+              </div>
+              <div class="feature-body">
+                <h4>3. Notificações automáticas por e-mail</h4>
+                <p>Cada validador recebe um email com link direto e seguro para aceder ao processo. Clica, analisa os documentos e decide: Aprovado ou Devolvido. Tudo registado com data e hora.</p>
+              </div>
+            </div>
+            <div class="feature-row">
+              <div class="feature-icon" style="background:rgba(139,92,246,0.12);color:var(--purple);">
+                <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+              </div>
+              <div class="feature-body">
+                <h4>4. Dashboards em tempo real</h4>
+                <p>A Direcção tem acesso a um painel com todos os processos activos: onde está, quem aprovou, quantos dias tem, qual a prioridade. Informação total, sem perguntar a ninguém.</p>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:1.25rem;">
+            <div class="card info">
+              <div class="card-title" style="margin-bottom:0.75rem;">💡 Analogia Simples</div>
+              <div class="card-body">
+                <p style="margin-bottom:0.75rem;">Pense no processo atual como enviar uma carta física entre departamentos. A carta pode perder-se, pode ficar na secretária de alguém em férias, e ninguém sabe onde está.</p>
+                <div class="quote-box">Com a Simplifica, cada processo é como uma mensagem de WhatsApp com "lido" e "hora de entrega" — transparente, rastreável e instantâneo.</div>
+              </div>
+            </div>
+            <div class="card success">
+              <div class="card-title" style="margin-bottom:0.75rem;">✅ Quem usa a plataforma?</div>
+              <div class="card-body">
+                <ul class="check-list">
+                  <li><span class="check-icon">●</span><span><strong>Funcionários comuns</strong> — criam pedidos e acompanham o estado</span></li>
+                  <li><span class="check-icon">●</span><span><strong>Chefes de Secção</strong> — validam tecnicamente e encaminham</span></li>
+                  <li><span class="check-icon">●</span><span><strong>Directores</strong> — aprovam ou devolvem com justificação</span></li>
+                  <li><span class="check-icon">●</span><span><strong>Presidente / CEO</strong> — despacho final com um clique, em qualquer lugar</span></li>
+                  <li><span class="check-icon">●</span><span><strong>Adjuntos</strong> — podem comentar internamente sem interromper o fluxo</span></li>
+                </ul>
+              </div>
+            </div>
+            <div class="card" style="background:linear-gradient(135deg, rgba(59,130,246,0.08), rgba(6,182,212,0.05));">
+              <div class="card-body" style="text-align:center;padding:0.5rem;">
+                <div style="font-size:2rem;margin-bottom:0.5rem;">📱</div>
+                <div style="font-weight:700;font-size:1rem;margin-bottom:0.5rem;">Funciona em qualquer dispositivo</div>
+                <div style="color:var(--text-muted);font-size:0.85rem;">Computador, tablet ou smartphone. Sem instalar nada — é uma aplicação web que abre diretamente no browser.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 4: O FLUXO DE TRAMITAÇÃO                               -->
+    <!-- ============================================================ -->
+    <section class="slide" data-title="O Fluxo de Tramitação">
+      <div class="slide-inner">
+        <div class="slide-header">
+          <span class="slide-tag">Arquitectura do Processo</span>
+          <h2 class="slide-title">O Fluxo de Aprovação <span>Passo a Passo</span></h2>
+          <div class="accent-line"></div>
+          <p class="slide-subtitle">Um processo hierárquico, digital e imutável. Cada passo é registado com timestamp, utilizador e justificação. Nada se perde. Nada se altera sem auditoria.</p>
+        </div>
+
+        <div class="flow-row" style="margin-bottom:1.5rem;">
+          <div class="flow-step">
+            <div class="flow-step-num">Passo 1</div>
+            <div class="flow-step-name">Criador</div>
+            <div class="flow-step-sub">Inicia o pedido, carrega documentos e define prioridade</div>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">
+            <div class="flow-step-num">Passo 2</div>
+            <div class="flow-step-name">Chefe de Secção</div>
+            <div class="flow-step-sub">Valida tecnicamente. Pode aprovar, devolver ou comentar</div>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step active-step">
+            <div class="flow-step-num">Passo 3</div>
+            <div class="flow-step-name">Diretor</div>
+            <div class="flow-step-sub">Aprovação de sector. Recebe email com link seguro</div>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step final-step">
+            <div class="flow-step-num">Passo Final</div>
+            <div class="flow-step-name">Presidente / CEO</div>
+            <div class="flow-step-sub">Despacho final. Pode aprovar remotamente via telemóvel</div>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step" style="border-color:var(--purple);background:rgba(139,92,246,0.06);">
+            <div class="flow-step-num">Arquivo</div>
+            <div class="flow-step-name">Concluído</div>
+            <div class="flow-step-sub">Arquivado digitalmente com histórico completo</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title" style="color:var(--orange);margin-bottom:1rem;">↩ O que acontece se houver um erro?</div>
+            <div class="card-body">
+              <p style="margin-bottom:0.75rem;">Em qualquer passo, o validador pode <strong>Devolver</strong> o processo para o passo anterior, com um comentário obrigatório a explicar o motivo.</p>
+              <p>O criador é notificado imediatamente por email, corrige o processo e resubmete. Todo o histórico de devoluções fica registado — ideal para auditorias.</p>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title" style="color:var(--accent);margin-bottom:1rem;">⚡ Funcionalidades durante o fluxo</div>
+            <div class="card-body">
+              <ul class="check-list">
+                <li><span class="check-icon">✓</span><span><strong>Chat interno</strong> por processo — sem sair da plataforma</span></li>
+                <li><span class="check-icon">✓</span><span><strong>Anexos ilimitados</strong> com Drag & Drop (PDFs, Excel, Imagens)</span></li>
+                <li><span class="check-icon">✓</span><span><strong>Histórico completo</strong> de quem fez o quê e quando</span></li>
+                <li><span class="check-icon">✓</span><span><strong>SLA automático</strong> — alertas se um processo ultrapassar 48h</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:1.25rem;padding:1rem 1.5rem;background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.15);border-radius:12px;display:flex;align-items:center;gap:1rem;">
+          <div style="font-size:1.5rem;">🔴</div>
+          <div>
+            <div style="font-weight:700;font-size:0.9rem;color:var(--red);margin-bottom:0.2rem;">Alerta SLA – Prioridade Alta</div>
+            <div style="font-size:0.83rem;color:var(--text-muted);">Se um processo de prioridade <strong style="color:var(--text);">Alta</strong> não for despachado em 48 horas, o sistema exibe indicadores vermelhos intermitentes no dashboard e envia um email de alerta direto ao superior hierárquico. Nenhum processo urgente se perde.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 5: FUNCIONALIDADES DETALHADAS                          -->
+    <!-- ============================================================ -->
+    <section class="slide" data-title="Funcionalidades em Detalhe">
+      <div class="slide-inner">
+        <div class="slide-header">
+          <span class="slide-tag">Capacidades da Plataforma</span>
+          <h2 class="slide-title">Tudo o que a <span>Simplifica</span> faz por si</h2>
+          <div class="accent-line"></div>
+          <p class="slide-subtitle">Cada funcionalidade foi desenhada para resolver um problema real identificado em organizações que ainda usam papel e email para gerir processos internos.</p>
+        </div>
+        <div class="grid-2">
+          <div>
+            <div class="feature-row">
+              <div class="feature-icon" style="background:rgba(239,68,68,0.12);color:var(--red);">
+                <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              </div>
+              <div class="feature-body">
+                <h4>Alertas de SLA (Service Level Agreement)</h4>
+                <p>Processos com prioridade Alta que excedam 48h disparam alertas automáticos com indicadores visuais vermelhos e emails de escalada para a chefia. <span class="badge badge-red">Urgente</span></p>
+              </div>
+            </div>
+            <div class="feature-row">
+              <div class="feature-icon" style="background:rgba(16,185,129,0.12);color:var(--green);">
+                <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+              </div>
+              <div class="feature-body">
+                <h4>Chat Interno por Processo</h4>
+                <p>Janela de conversação contextual dentro de cada processo. A Direcção pode clarificar dúvidas pontualmente sem ter que devolver formalmente o processo ao passo inicial. <span class="badge badge-green">Novo</span></p>
+              </div>
+            </div>
+            <div class="feature-row">
+              <div class="feature-icon" style="background:rgba(139,92,246,0.12);color:var(--purple);">
+                <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+              </div>
+              <div class="feature-body">
+                <h4>Anexos Múltiplos (Drag & Drop)</h4>
+                <p>Arraste e largue múltiplos ficheiros de uma só vez: PDFs, faturas Excel, imagens digitalizadas. Tudo armazenado na nuvem com acesso controlado por perfil de utilizador. <span class="badge badge-blue">Cloud</span></p>
+              </div>
+            </div>
+            <div class="feature-row">
+              <div class="feature-icon" style="background:rgba(245,158,11,0.12);color:var(--orange);">
+                <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+              </div>
+              <div class="feature-body">
+                <h4>Notificações por E-mail com Link Seguro</h4>
+                <p>Sempre que um processo chega a um validador, é enviado um email automático com um link único e seguro. O director abre no telemóvel e decide na hora, mesmo em viagem. <span class="badge badge-orange">Mobile</span></p>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="feature-row">
+              <div class="feature-icon" style="background:rgba(6,182,212,0.12);color:var(--cyan);">
+                <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+              </div>
+              <div class="feature-body">
+                <h4>Dashboard e Métricas em Tempo Real</h4>
+                <p>Painel executivo com o número de processos ativos, pendentes, aprovados e devolvidos. Gráficos de tempo médio de tramitação por departamento. Ideal para reuniões de direcção.</p>
+              </div>
+            </div>
+            <div class="feature-row">
+              <div class="feature-icon" style="background:rgba(59,130,246,0.12);color:var(--accent);">
+                <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+              </div>
+              <div class="feature-body">
+                <h4>Controlo de Acesso por Perfil</h4>
+                <p>Cada utilizador vê apenas o que precisa de ver. Um funcionário não vê os processos de outro departamento. Um Chefe de Secção não pode aprovar o que só o Diretor pode aprovar. Segurança hierárquica total.</p>
+              </div>
+            </div>
+            <div class="feature-row">
+              <div class="feature-icon" style="background:rgba(16,185,129,0.12);color:var(--green);">
+                <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              </div>
+              <div class="feature-body">
+                <h4>Auditoria e Histórico Imutável</h4>
+                <p>Cada ação (criação, comentário, aprovação, devolução) fica registada com data, hora e utilizador. Este registo não pode ser alterado ou apagado — é a prova documental de toda a tramitação para auditorias externas.</p>
+              </div>
+            </div>
+            <div class="feature-row">
+              <div class="feature-icon" style="background:rgba(245,158,11,0.12);color:var(--orange);">
+                <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+              </div>
+              <div class="feature-body">
+                <h4>Pesquisa e Filtro Avançado</h4>
+                <p>Pesquise qualquer processo por número, tipo, criador, departamento, estado ou data. Encontre em segundos um processo de há 2 anos que teria demorado horas a localizar num arquivo físico.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 6: ANTES vs DEPOIS                                     -->
+    <!-- ============================================================ -->
+    <section class="slide" data-title="Antes vs Depois">
+      <div class="slide-inner">
+        <div class="slide-header">
+          <span class="slide-tag">Transformação Real</span>
+          <h2 class="slide-title">O que <span>Muda</span> com a Simplifica</h2>
+          <div class="accent-line"></div>
+          <p class="slide-subtitle">Uma comparação direta entre o modo de trabalho atual e o que a organização ganha com a implementação da plataforma.</p>
+        </div>
+
+        <div class="compare-header">
+          <div class="compare-label old">❌ Sem a Simplifica (Situação Atual)</div>
+          <div class="compare-label new">✅ Com a Simplifica</div>
+        </div>
+
+        <table class="data-table" style="background:var(--bg-card);border-radius:12px;overflow:hidden;border:1px solid var(--border);">
+          <thead>
+            <tr>
+              <th style="width:30%;">Situação</th>
+              <th style="color:var(--red);width:35%;">Sem Plataforma</th>
+              <th style="color:var(--green);width:35%;">Com Simplifica</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Tempo de aprovação de um processo</td>
+              <td style="color:var(--red);">3 a 5 dias úteis (físico)</td>
+              <td style="color:var(--green);">2 a 6 horas (digital)</td>
+            </tr>
+            <tr>
+              <td>Localização de um processo</td>
+              <td style="color:var(--red);">Depende de perguntar à pessoa certa</td>
+              <td style="color:var(--green);">Visível em tempo real no dashboard</td>
+            </tr>
+            <tr>
+              <td>Aprovação fora do escritório</td>
+              <td style="color:var(--red);">Impossível — precisa de estar presente</td>
+              <td style="color:var(--green);">Via telemóvel, em qualquer lugar</td>
+            </tr>
+            <tr>
+              <td>Risco de extraviar documentos</td>
+              <td style="color:var(--red);">Alto — documentos físicos perdem-se</td>
+              <td style="color:var(--green);">Zero — tudo digital e na nuvem</td>
+            </tr>
+            <tr>
+              <td>Auditoria e compliance</td>
+              <td style="color:var(--red);">Difícil de provar quem aprovou o quê</td>
+              <td style="color:var(--green);">Histórico imutável e completo</td>
+            </tr>
+            <tr>
+              <td>Custo com papel e impressão</td>
+              <td style="color:var(--red);">Elevado e contínuo</td>
+              <td style="color:var(--green);">Zero — organização 100% paperless</td>
+            </tr>
+            <tr>
+              <td>Visibilidade da gestão sobre processos</td>
+              <td style="color:var(--red);">Nenhuma — gestão cega</td>
+              <td style="color:var(--green);">Dashboard completo em tempo real</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 7: ROI E BENEFÍCIOS                                    -->
+    <!-- ============================================================ -->
+    <section class="slide" data-title="ROI e Benefícios para a Organização">
+      <div class="slide-inner">
+        <div class="slide-header">
+          <span class="slide-tag">Retorno sobre o Investimento</span>
+          <h2 class="slide-title">O que a sua Organização <span>Ganha</span></h2>
+          <div class="accent-line"></div>
+          <p class="slide-subtitle">A Simplifica não é um custo — é um investimento com retorno mensurável. Cada euro gasto na plataforma recupera-se em tempo poupado, erros evitados e decisões mais rápidas.</p>
+        </div>
+
+        <div class="grid-3" style="margin-bottom:1.5rem;">
+          <div class="stat-box">
+            <div class="stat-num green">-70%</div>
+            <div class="stat-label">Tempo de Tramitação</div>
+            <div class="stat-desc">Ciclos de dias reduzidos para horas com encaminhamento automático</div>
+          </div>
+          <div class="stat-box" style="border-color:var(--border-accent);background:rgba(59,130,246,0.05);transform:translateY(-8px);">
+            <div class="stat-num blue">100%</div>
+            <div class="stat-label">Rastreabilidade</div>
+            <div class="stat-desc">Total visibilidade sobre todos os processos, em qualquer momento</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num green">Zero</div>
+            <div class="stat-label">Papel & Impressão</div>
+            <div class="stat-desc">Organização completamente paperless. Sustentável e económica</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card success">
+            <div class="card-title" style="margin-bottom:1rem;">🏆 Benefícios Operacionais</div>
+            <div class="card-body">
+              <ul class="check-list">
+                <li><span class="check-icon">✓</span><span>Redução do tempo de aprovação de dias para horas</span></li>
+                <li><span class="check-icon">✓</span><span>Eliminação do risco de extravio de documentos críticos</span></li>
+                <li><span class="check-icon">✓</span><span>Gestão pode trabalhar remotamente sem quebra de eficiência</span></li>
+                <li><span class="check-icon">✓</span><span>Automatização de notificações elimina follow-ups manuais</span></li>
+                <li><span class="check-icon">✓</span><span>Processos urgentes têm garantia de tratamento prioritário</span></li>
+              </ul>
+            </div>
+          </div>
+          <div class="card info">
+            <div class="card-title" style="margin-bottom:1rem;">💰 Benefícios Financeiros</div>
+            <div class="card-body">
+              <ul class="check-list">
+                <li><span class="check-icon">✓</span><span>Eliminação total de custos com papel e impressão</span></li>
+                <li><span class="check-icon">✓</span><span>Redução de horas de trabalho em tarefas administrativas manuais</span></li>
+                <li><span class="check-icon">✓</span><span>Evita custos de penalizações por incumprimento de prazos</span></li>
+                <li><span class="check-icon">✓</span><span>Decisões mais rápidas = oportunidades de negócio não perdidas</span></li>
+                <li><span class="check-icon">✓</span><span>ROI visível nos primeiros 90 dias de utilização</span></li>
+              </ul>
+            </div>
+          </div>
+          <div class="card purple-card">
+            <div class="card-title" style="margin-bottom:1rem;">🛡️ Benefícios de Compliance e Segurança</div>
+            <div class="card-body">
+              <ul class="check-list">
+                <li><span class="check-icon">✓</span><span>Auditoria completa de todos os processos e aprovações</span></li>
+                <li><span class="check-icon">✓</span><span>Registo imutável — ninguém pode alterar histórico</span></li>
+                <li><span class="check-icon">✓</span><span>Controlo de acesso rigoroso por perfil hierárquico</span></li>
+                <li><span class="check-icon">✓</span><span>Documentos na nuvem com backup automático</span></li>
+              </ul>
+            </div>
+          </div>
+          <div class="card warning">
+            <div class="card-title" style="margin-bottom:1rem;">🌱 Benefícios Estratégicos (ESG)</div>
+            <div class="card-body">
+              <ul class="check-list">
+                <li><span class="check-icon">✓</span><span>Organização 100% paperless — compromisso ambiental real</span></li>
+                <li><span class="check-icon">✓</span><span>Imagem de modernidade e inovação perante parceiros</span></li>
+                <li><span class="check-icon">✓</span><span>Cultura organizacional ágil e orientada a resultados</span></li>
+                <li><span class="check-icon">✓</span><span>Capacidade de escalar sem aumentar estrutura administrativa</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 8: PORQUÊ A SIMPLIFICA?                                -->
+    <!-- ============================================================ -->
+    <section class="slide" data-title="Porquê a Simplifica?">
+      <div class="slide-inner">
+        <div class="slide-header">
+          <span class="slide-tag">Vantagem Competitiva</span>
+          <h2 class="slide-title">Porquê escolher a <span>Simplifica</span>?</h2>
+          <div class="accent-line"></div>
+          <p class="slide-subtitle">Existem soluções genéricas no mercado. A Simplifica foi desenhada especificamente para a realidade e hierarquia das organizações como a sua — com implementação rápida e sem curva de aprendizagem.</p>
+        </div>
+
+        <div class="grid-3" style="margin-bottom:1.5rem;">
+          <div class="card" style="text-align:center;padding:2rem 1.5rem;">
+            <div style="font-size:2.5rem;margin-bottom:1rem;">⚡</div>
+            <div class="card-title">Implementação em 2 Semanas</div>
+            <div class="card-body" style="margin-top:0.5rem;">Sem meses de consultoria. A plataforma fica operacional em 2 semanas, com os fluxos de aprovação configurados à medida da sua hierarquia.</div>
+          </div>
+          <div class="card" style="text-align:center;padding:2rem 1.5rem;border-color:var(--border-accent);background:rgba(59,130,246,0.05);">
+            <div style="font-size:2.5rem;margin-bottom:1rem;">🎓</div>
+            <div class="card-title">Formação Incluída</div>
+            <div class="card-body" style="margin-top:0.5rem;">Formação presencial ou online para todos os utilizadores. A curva de aprendizagem é de apenas 1 hora. A interface é tão intuitiva como usar o email.</div>
+          </div>
+          <div class="card" style="text-align:center;padding:2rem 1.5rem;">
+            <div style="font-size:2.5rem;margin-bottom:1rem;">🤝</div>
+            <div class="card-title">Suporte Dedicado</div>
+            <div class="card-body" style="margin-top:0.5rem;">Equipa técnica disponível por WhatsApp, email e telefone. SLA de resposta garantido em menos de 4 horas para problemas críticos.</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title" style="margin-bottom:0.75rem;">🔧 Configurável à sua medida</div>
+            <div class="card-body">
+              <p style="margin-bottom:0.75rem;">A Simplifica não é uma solução rígida. É possível configurar:</p>
+              <ul style="padding-left:1.2rem;color:var(--text-muted);font-size:0.88rem;line-height:1.8;">
+                <li>Tipos de processo por departamento</li>
+                <li>Hierarquia e número de passos de aprovação</li>
+                <li>Campos personalizados por tipo de pedido</li>
+                <li>Templates de processos recorrentes</li>
+                <li>Notificações e regras de SLA personalizadas</li>
+              </ul>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title" style="margin-bottom:0.75rem;">🔒 Segurança e Privacidade</div>
+            <div class="card-body">
+              <p style="margin-bottom:0.75rem;">A segurança dos seus dados é a nossa prioridade:</p>
+              <ul style="padding-left:1.2rem;color:var(--text-muted);font-size:0.88rem;line-height:1.8;">
+                <li>Dados encriptados em trânsito e em repouso (HTTPS/TLS)</li>
+                <li>Autenticação segura com gestão de sessões</li>
+                <li>Backups automáticos diários na nuvem</li>
+                <li>Logs de acesso e atividade por utilizador</li>
+                <li>Sem partilha de dados com terceiros</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 9: PLANO DE IMPLEMENTAÇÃO                              -->
+    <!-- ============================================================ -->
+    <section class="slide" data-title="Plano de Implementação">
+      <div class="slide-inner">
+        <div class="slide-header">
+          <span class="slide-tag">Roteiro de Adopção</span>
+          <h2 class="slide-title">Como <span>Avançamos</span> — O Plano</h2>
+          <div class="accent-line"></div>
+          <p class="slide-subtitle">Uma implementação faseada e sem disrupção. A organização não para. A mudança acontece de forma gradual, com acompanhamento em cada fase.</p>
+        </div>
+
+        <div class="grid-2" style="align-items:start;">
+          <div class="timeline">
+            <div class="timeline-item">
+              <div class="timeline-dot done"></div>
+              <div class="timeline-content">
+                <div class="timeline-date">Fase 1 · Semanas 1-2</div>
+                <div class="timeline-title">Configuração e Setup</div>
+                <div class="timeline-desc">Levantamento dos processos existentes, configuração da hierarquia de aprovação, criação dos perfis de utilizador e parametrização da plataforma.</div>
+              </div>
+            </div>
+            <div class="timeline-item">
+              <div class="timeline-dot done"></div>
+              <div class="timeline-content">
+                <div class="timeline-date">Fase 2 · Semana 3</div>
+                <div class="timeline-title">Formação e Onboarding</div>
+                <div class="timeline-desc">Sessão de formação prática para todos os utilizadores. Foco na criação de processos, validação e consulta do dashboard. Duração: 1h por grupo.</div>
+              </div>
+            </div>
+            <div class="timeline-item">
+              <div class="timeline-dot"></div>
+              <div class="timeline-content">
+                <div class="timeline-date">Fase 3 · Semanas 3-6</div>
+                <div class="timeline-title">Período Piloto</div>
+                <div class="timeline-desc">Arranque em modo piloto com um departamento. A equipa técnica acompanha de perto e resolve qualquer ajuste necessário em tempo real.</div>
+              </div>
+            </div>
+            <div class="timeline-item">
+              <div class="timeline-dot"></div>
+              <div class="timeline-content">
+                <div class="timeline-date">Fase 4 · A partir do Mês 2</div>
+                <div class="timeline-title">Expansão Total</div>
+                <div class="timeline-desc">Alargamento a toda a organização. Monitorização de KPIs de adopção e primeiros relatórios de impacto. Suporte contínuo garantido.</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:1.25rem;">
+            <div class="card info">
+              <div class="card-title" style="margin-bottom:0.75rem;">📋 O que precisamos da sua parte?</div>
+              <div class="card-body">
+                <ul class="check-list">
+                  <li><span class="check-icon">→</span><span>Organograma atualizado e lista de validadores por processo</span></li>
+                  <li><span class="check-icon">→</span><span>Listagem dos tipos de processos mais frequentes</span></li>
+                  <li><span class="check-icon">→</span><span>Pessoa de contacto interna para coordenação (1 dia/semana)</span></li>
+                  <li><span class="check-icon">→</span><span>Disponibilidade da equipa para 1h de formação</span></li>
+                </ul>
+              </div>
+            </div>
+            <div class="card" style="background:linear-gradient(135deg,rgba(16,185,129,0.06),rgba(59,130,246,0.04));">
+              <div class="card-title" style="margin-bottom:0.75rem;color:var(--green);">🎯 Métricas de Sucesso aos 90 dias</div>
+              <div class="card-body">
+                <table class="data-table" style="font-size:0.82rem;">
+                  <tr><td>Taxa de adopção</td><td style="color:var(--green);">&gt; 85% utilizadores activos</td></tr>
+                  <tr><td>Tempo médio de aprovação</td><td style="color:var(--green);">Redução ≥ 60%</td></tr>
+                  <tr><td>Processos sem rastreio</td><td style="color:var(--green);">Zero</td></tr>
+                  <tr><td>Satisfação da gestão</td><td style="color:var(--green);">≥ 8/10 em inquérito</td></tr>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 10: CALL TO ACTION                                     -->
+    <!-- ============================================================ -->
+    <section class="slide cta-slide" data-title="Próximos Passos">
+      <div class="slide-inner" style="text-align:center;">
+        <div style="display:inline-flex;align-items:center;justify-content:center;width:80px;height:80px;border-radius:24px;background:linear-gradient(135deg,rgba(59,130,246,0.2),rgba(6,182,212,0.1));border:1px solid rgba(59,130,246,0.3);font-size:2rem;margin-bottom:1.5rem;">🚀</div>
+        <div>
+          <span class="slide-tag">Próximos Passos</span>
+        </div>
+        <h2 class="cover-title" style="font-size:2.8rem;margin-bottom:1rem;">
+          Pronto para dar o<br><span class="gradient-text">primeiro passo?</span>
+        </h2>
+        <p class="cover-desc" style="margin-bottom:0;">
+          A modernização da gestão interna da sua organização pode começar amanhã. Sem grandes investimentos iniciais, sem disrupção das operações. Apenas eficiência e controlo desde o primeiro dia.
+        </p>
+
+        <div class="section-sep" style="max-width:500px;margin:1.75rem auto;"></div>
+
+        <div class="grid-3" style="max-width:800px;margin:0 auto 2rem;text-align:left;">
+          <div class="card" style="text-align:center;padding:1.5rem 1rem;">
+            <div style="font-size:1.8rem;margin-bottom:0.5rem;">📞</div>
+            <div style="font-weight:700;font-size:0.9rem;margin-bottom:0.3rem;">Reunião de Alinhamento</div>
+            <div style="font-size:0.8rem;color:var(--text-muted);">30 minutos para alinhar necessidades e fluxos</div>
+          </div>
+          <div class="card" style="text-align:center;padding:1.5rem 1rem;border-color:var(--border-accent);background:rgba(59,130,246,0.05);">
+            <div style="font-size:1.8rem;margin-bottom:0.5rem;">🖥️</div>
+            <div style="font-weight:700;font-size:0.9rem;margin-bottom:0.3rem;">Demo ao Vivo</div>
+            <div style="font-size:0.8rem;color:var(--text-muted);">Veja a plataforma em funcionamento com casos reais</div>
+          </div>
+          <div class="card" style="text-align:center;padding:1.5rem 1rem;">
+            <div style="font-size:1.8rem;margin-bottom:0.5rem;">📄</div>
+            <div style="font-weight:700;font-size:0.9rem;margin-bottom:0.3rem;">Proposta Formal</div>
+            <div style="font-size:0.8rem;color:var(--text-muted);">Proposta detalhada e personalizada em 48h</div>
+          </div>
+        </div>
+
+        <div class="cta-buttons">
+          <button class="btn-primary" onclick="alert('Obrigado! Entraremos em contacto brevemente para agendar a reunião.')">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            Agendar Reunião
+          </button>
+          <button class="btn-secondary" onclick="window.open('https://process-compass-03.lovable.app', '_blank')">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+            Explorar Demo ao Vivo
+          </button>
+        </div>
+
+        <p style="margin-top:2rem;font-size:0.8rem;color:var(--text-dim);">
+          Ambiente de demonstração disponível em <strong style="color:var(--accent);">process-compass-03.lovable.app</strong>
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ======= BOTTOM NAVIGATION ======= -->
+  <div class="bottom-nav">
+    <button class="nav-arrow" id="btnPrev" disabled>
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+    </button>
+    <div class="nav-dots" id="dotsContainer"></div>
+    <button class="nav-arrow" id="btnNext">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+    </button>
+  </div>
+
+</div>
+
+<script>
+  // =====================
+  // STATE
+  // =====================
+  const slides = document.querySelectorAll('.slide');
+  const totalSlides = slides.length;
+  let current = 0;
+
+  // =====================
+  // DOTS
+  // =====================
+  const dotsContainer = document.getElementById('dotsContainer');
+  slides.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'ndot' + (i === 0 ? ' active' : '');
+    d.addEventListener('click', () => goTo(i));
+    dotsContainer.appendChild(d);
+  });
+  const dots = document.querySelectorAll('.ndot');
+
+  // =====================
+  // DRAWER INDEX
+  // =====================
+  const drawerList = document.getElementById('drawerList');
+  slides.forEach((slide, i) => {
+    const title = slide.dataset.title || `Slide ${i + 1}`;
+    const item = document.createElement('div');
+    item.className = 'drawer-item' + (i === 0 ? ' current' : '');
+    item.innerHTML = `<div class="drawer-num">${i + 1}</div><span>${title}</span>`;
+    item.addEventListener('click', () => { goTo(i); closeDrawer(); });
+    drawerList.appendChild(item);
+  });
+  const drawerItems = document.querySelectorAll('.drawer-item');
+
+  // =====================
+  // NAVIGATION
+  // =====================
+  function goTo(idx) {
+    if (idx < 0 || idx >= totalSlides) return;
+    slides[current].classList.remove('active');
+    slides[current].classList.add('exit');
+    setTimeout(() => slides[current].classList.remove('exit'), 600);
+    current = idx;
+    slides[current].classList.add('active');
+    updateUI();
+  }
+
+  function updateUI() {
+    document.getElementById('btnPrev').disabled = current === 0;
+    document.getElementById('btnNext').disabled = current === totalSlides - 1;
+    document.getElementById('slideCounter').textContent = `${current + 1} / ${totalSlides}`;
+    dots.forEach((d, i) => d.classList.toggle('active', i === current));
+    drawerItems.forEach((d, i) => d.classList.toggle('current', i === current));
+  }
+
+  document.getElementById('btnPrev').addEventListener('click', () => goTo(current - 1));
+  document.getElementById('btnNext').addEventListener('click', () => goTo(current + 1));
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); goTo(current + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); goTo(current - 1); }
+    if (e.key === 'Escape') closeDrawer();
+  });
+
+  // =====================
+  // DRAWER TOGGLE
+  // =====================
+  const drawer = document.getElementById('drawer');
+  const drawerOverlay = document.getElementById('drawerOverlay');
+
+  function openDrawer() {
+    drawer.classList.add('open');
+    drawerOverlay.classList.add('open');
+  }
+  function closeDrawer() {
+    drawer.classList.remove('open');
+    drawerOverlay.classList.remove('open');
+  }
+
+  document.getElementById('btnIndex').addEventListener('click', openDrawer);
+  document.getElementById('drawerClose').addEventListener('click', closeDrawer);
+  drawerOverlay.addEventListener('click', closeDrawer);
+
+  // =====================
+  // FULLSCREEN
+  // =====================
+  document.getElementById('btnFullscreen').addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen();
+    }
+  });
+
+  // =====================
+  // SWIPE SUPPORT
+  // =====================
+  let touchStartX = 0;
+  document.addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].screenX; });
+  document.addEventListener('touchend', e => {
+    const diff = touchStartX - e.changedTouches[0].screenX;
+    if (Math.abs(diff) > 50) { diff > 0 ? goTo(current + 1) : goTo(current - 1); }
+  });
+
+  updateUI();
+</script>
+</body>
+</html>
